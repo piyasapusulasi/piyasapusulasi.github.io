@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '23 3 * * *'
+    - cron: '7,37 * * * *'
 permissions:
   contents: read
   pages: write
@@ -22,14 +22,19 @@ jobs:
       - run: sudo apt-get install -y -q librsvg2-bin
       - shell: python
         run: |
-          import json, os, re, shutil, subprocess, urllib.request
+          import json, os, re, shutil, subprocess, time, urllib.request
           b = open('index.html', encoding='utf-8').read()
           u = re.search(r'https://script\.google\.com/macros/s/[\w-]+/exec', b)[0]
-          q = urllib.request.Request(u, data=json.dumps({'f': 'sayfa', 'a': ['']}).encode())
-          m = json.load(urllib.request.urlopen(q, timeout=120))['r']['m']
+          def al(f, a):
+              for i in range(5):
+                  try: return json.load(urllib.request.urlopen(urllib.request.Request(u, data=json.dumps({'f': f, 'a': a}).encode()), timeout=120))['r']
+                  except Exception as e: print(f, e); time.sleep(20)
+              raise SystemExit('Site Yanit Vermedi')
+          m, v = al('sayfa', [''])['m'], al('acilis', [])
           assert '</html>' in m
           os.makedirs('site')
           open('site/sayfa.html', 'w', encoding='utf-8').write(m)
+          if v: json.dump({'z': int(time.time() * 1000), 'v': v}, open('site/veri.json', 'w', encoding='utf-8'), ensure_ascii=False)
           s = re.search(r'<svg class="mr1".*?</svg>', m, re.S)[0].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
           open('simge.svg', 'w').write(s)
           subprocess.run(['rsvg-convert', '-w', '512', '-h', '512', 'simge.svg', '-o', 'site/simge.png'], check=True)
