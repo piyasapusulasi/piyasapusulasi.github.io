@@ -19,7 +19,7 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get install -y -q librsvg2-bin
+      - run: sudo apt-get install -y -q librsvg2-bin fonts-inter
       - shell: python
         run: |
           import json, os, re, shutil, subprocess, time, urllib.request
@@ -38,6 +38,17 @@ jobs:
           s = re.search(r'<svg class="mr1".*?</svg>', m, re.S)[0].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
           open('simge.svg', 'w').write(s)
           subprocess.run(['rsvg-convert', '-w', '512', '-h', '512', 'simge.svg', '-o', 'site/simge.png'], check=True)
+          ic = lambda x: re.search(r'<svg[^>]*>(.*)</svg>', x, re.S)[1]
+          h = m[m.index('<header>'):]
+          a, p1, p2 = [ic(x) for x in re.findall(r'<svg.*?</svg>', h, re.S)[:3]]
+          k = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#fff"/>'
+               '<rect width="600" height="14" fill="#0a7d45"/><rect x="600" width="600" height="14" fill="#c81e33"/>'
+               f'<g transform="translate(90 135) scale(1.2)">{a}</g>'
+               f'<g transform="translate(385 226) scale(1.5)">{p1}</g><g transform="translate(385 372) scale(1.5)">{p2}</g>'
+               '<g font-family="Inter" font-weight="600" fill="#40464d"><text x="90" y="480" font-size="40">Borsa, Altın, Döviz, Kripto Ve Haberler Tek Sayfada</text>'
+               '<rect x="90" y="520" width="560" height="64" fill="#f2ae1c"/><text x="370" y="564" font-size="34" fill="#1f252b" text-anchor="middle">piyasapusulasi.github.io</text></g></svg>')
+          open('kapak.svg', 'w', encoding='utf-8').write(k)
+          subprocess.run(['rsvg-convert', '-w', '1200', '-h', '630', 'kapak.svg', '-o', 'site/kapak.png'], check=True)
           for f in ('index.html', 'site.webmanifest'): shutil.copy(f, 'site/' + f)
       - uses: actions/upload-pages-artifact@v3
         with:
