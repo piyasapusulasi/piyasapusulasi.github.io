@@ -1,0 +1,41 @@
+name: Yayin
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  yayin:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q librsvg2-bin
+      - shell: python
+        run: |
+          import json, os, re, shutil, subprocess, urllib.request
+          b = open('index.html', encoding='utf-8').read()
+          u = re.search(r'https://script\.google\.com/macros/s/[\w-]+/exec', b)[0]
+          q = urllib.request.Request(u, data=json.dumps({'f': 'sayfa', 'a': ['']}).encode())
+          m = json.load(urllib.request.urlopen(q, timeout=120))['r']['m']
+          assert '</html>' in m
+          os.makedirs('site')
+          open('site/sayfa.html', 'w', encoding='utf-8').write(m)
+          s = re.search(r'<svg class="mr1".*?</svg>', m, re.S)[0].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
+          open('simge.svg', 'w').write(s)
+          subprocess.run(['rsvg-convert', '-w', '512', '-h', '512', 'simge.svg', '-o', 'site/simge.png'], check=True)
+          for f in ('index.html', 'site.webmanifest'): shutil.copy(f, 'site/' + f)
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
